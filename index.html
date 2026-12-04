@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krampus Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+DW+Pica+SC&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: a mock-serious night watch, folk horror played warm, never gory.
+   IDEA: an old Alpine Krampus postcard turned into a live world tracking screen.
+   PICTURE: a dark world map with Krampus himself moving from evening to evening around the globe.
+   COLOUR and TYPE: pine-black ground, snow ink, one ember red. Blackletter title, IM Fell DW Pica SC for everything else.
+   LAYOUT: title, the map full width with a live readout, a ruled stat row, then the next five stops and lore. */
+:root{color-scheme:dark;--bg:#0b1410;--field:#0f1c17;--land:#1b3328;--ink:#eef1ea;--muted:#a9b5ac;--line:#25382e;--ember:#e5432f;--ember2:#ff7a5c;--bone:#e9e2d4}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IM Fell DW Pica SC",Georgia,serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(44px,7vw,76px)/1.05 "UnifrakturMaguntia",serif;margin:0;color:var(--bone);text-wrap:balance}
+h2{font:400 clamp(28px,3.2vw,36px)/1.1 "IM Fell DW Pica SC",Georgia,serif;margin:0 0 16px;text-wrap:balance}
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;padding-bottom:20px}
+.top p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.pill{display:inline-flex;align-items:center;gap:8px;color:var(--ink);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ember);animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(229,67,47,.7)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(229,67,47,0)}}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--field)}
+#map{height:clamp(360px,52vw,580px);background:radial-gradient(ellipse at 50% 40%,#132a20 0%,var(--field) 70%);font:inherit}
+.leaflet-container{background:transparent}
+.leaflet-control-zoom a{background:#16251e;color:var(--ink);border-color:var(--line)}
+.leaflet-control-zoom a:hover{background:#1f3329}
+.leaflet-tooltip.lbl{background:rgba(11,20,16,.88);color:#fff;border:1px solid var(--line);border-radius:8px;font:400 15px "IM Fell DW Pica SC",Georgia,serif;box-shadow:none;padding:2px 8px}
+.leaflet-tooltip.lbl::before{display:none}
+.kr{position:relative}
+.kr .ring{position:absolute;left:50%;top:70%;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid var(--ember);border-radius:50%;animation:ring 1.8s ease-out infinite}
+@keyframes ring{from{opacity:.7;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
+.hud{position:absolute;z-index:1000;left:16px;top:16px;max-width:min(360px,calc(100% - 80px));background:rgba(11,20,16,.88);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.hud b{display:block;font-size:22px;line-height:1.15}
+.hud span{color:var(--muted);font-size:15px}
+.hud .eta{margin-top:8px;font-variant-numeric:tabular-nums;color:var(--ember2);font-weight:700;font-size:15px}
+.recenter{display:grid;place-items:center;width:44px;height:44px;padding:0;background:#16251e;border:0;color:var(--ink);cursor:pointer}
+.recenter:hover{background:#1f3329}.recenter.off{color:var(--ember2)}
+.recenter:focus-visible{outline:3px solid var(--ember2);outline-offset:2px}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:24px}
+.stat{padding:16px 18px;border-inline-start:1px solid var(--line)}
+.stat:first-child{border-inline-start:0;padding-inline-start:0}
+.stat small{display:block;color:var(--muted);font-size:15px}
+.stat strong{font-size:clamp(24px,3vw,34px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,5vw,64px)}
+ol.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sched time{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.sched time small{display:block;font-size:13px;font-weight:500}
+.sched .nm{font-weight:700}
+.sched li.now{background:linear-gradient(90deg,rgba(229,67,47,.16),transparent);margin-inline:-12px;padding-inline:12px;border-radius:8px}
+.sched li.now time{color:var(--ember2)}
+.lore p{margin:0 0 14px;max-width:62ch}
+.fine{color:var(--muted);font-size:15px}
+@media(prefers-reduced-motion:reduce){.dot,.kr .ring{animation:none}.kr .ring{opacity:.35}}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-inline-start:0;padding-inline-start:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.hud{position:static;max-width:none;border-radius:0;border-width:1px 0 0}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+  <div class="wrap top">
+    <div>
+      <h1>Krampus Tracker</h1>
+      <p>On the eve of St Nicholas Day, 5 December, Krampus leaves the mountains and follows the evening around the world, arriving wherever night is falling.</p>
+    </div>
+    <div class="pill"><span class="dot"></span><span>Tracking</span></div>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="mapbox">
+      <div id="map" role="img" aria-label="World map showing Krampus's position and route"></div>
+      <div class="hud" aria-live="polite"><span id="hudKicker">Last seen</span><b id="hudPlace">Hohe Tauern</b><span id="hudSub"></span><div class="eta" id="hudEta"></div></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><small>Children checked</small><strong id="sKids">0</strong></div>
+      <div class="stat"><small>Birch bundles left</small><strong id="sBirch">0</strong></div>
+      <div class="stat"><small>Distance travelled</small><strong id="sDist">0 km</strong></div>
+      <div class="stat"><small>Current speed</small><strong id="sSpeed">0 km/h</strong></div>
+    </div>
+  </div>
+</main>
+
+<section class="band" style="padding-top:8px">
+  <div class="wrap cols">
+    <div>
+      <h2>Up next</h2>
+      <ol class="sched" id="sched"></ol>
+    </div>
+    <div class="lore">
+      <h2>Who he is</h2>
+      <p>Krampus comes from Alpine folklore: a horned, shaggy figure with a long tongue who walks with St Nicholas. Nicholas rewards the good children. Krampus deals with the rest.</p>
+      <p>He carries bundles of birch switches called Ruten, rattles heavy chains and bells, and has a basket on his back for the very worst cases.</p>
+      <p class="fine">A tracker for fun. The route, times and figures are invented, since Krampus does not publish his flight plan and prefers to show up unannounced.</p>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const LAIR={n:"Hohe Tauern",c:"Austria",lon:12.75,lat:47.08,tz:1};
+// The night runs from 03:30 UTC on 5 December. u() turns a UTC clock time into minutes from then.
+const u=(h,m,day=0)=>day*1440+h*60+m-210;
+const STOPS=[
+  {n:"Auckland",c:"New Zealand",lon:174.76,lat:-36.85,tz:13,t:u(5,0),k:350},
+  {n:"Sydney",c:"Australia",lon:151.21,lat:-33.87,tz:11,t:u(7,0),k:1100},
+  {n:"Tokyo",c:"Japan",lon:139.69,lat:35.69,tz:9,t:u(9,0),k:5500},
+  {n:"Seoul",c:"South Korea",lon:126.98,lat:37.57,tz:9,t:u(9,30),k:1900},
+  {n:"Beijing",c:"China",lon:116.40,lat:39.90,tz:8,t:u(10,30),k:3200},
+  {n:"Hong Kong",c:"China",lon:114.17,lat:22.32,tz:8,t:u(11,0),k:1000},
+  {n:"Singapore",c:"Singapore",lon:103.82,lat:1.35,tz:8,t:u(11,45),k:900},
+  {n:"Mumbai",c:"India",lon:72.88,lat:19.08,tz:5.5,t:u(13,0),k:5000},
+  {n:"Dubai",c:"United Arab Emirates",lon:55.27,lat:25.20,tz:4,t:u(14,0),k:600},
+  {n:"Moscow",c:"Russia",lon:37.62,lat:55.76,tz:3,t:u(15,0),k:2400},
+  {n:"Istanbul",c:"Türkiye",lon:28.98,lat:41.01,tz:3,t:u(15,30),k:3800},
+  {n:"Cape Town",c:"South Africa",lon:18.42,lat:-33.92,tz:2,t:u(16,0),k:1200},
+  {n:"Budapest",c:"Hungary",lon:19.04,lat:47.50,tz:1,t:u(16,45),k:300},
+  {n:"Vienna",c:"Austria",lon:16.37,lat:48.21,tz:1,t:u(17,15),k:350},
+  {n:"Prague",c:"Czech Republic",lon:14.42,lat:50.08,tz:1,t:u(17,45),k:220},
+  {n:"Ljubljana",c:"Slovenia",lon:14.51,lat:46.06,tz:1,t:u(18,15),k:50},
+  {n:"Graz",c:"Austria",lon:15.44,lat:47.07,tz:1,t:u(18,40),k:50},
+  {n:"Salzburg",c:"Austria",lon:13.04,lat:47.80,tz:1,t:u(19,5),k:30},
+  {n:"Bolzano",c:"South Tyrol, Italy",lon:11.35,lat:46.50,tz:1,t:u(19,30),k:20},
+  {n:"Innsbruck",c:"Austria",lon:11.40,lat:47.27,tz:1,t:u(19,55),k:25},
+  {n:"Munich",c:"Germany",lon:11.58,lat:48.14,tz:1,t:u(20,20),k:250},
+  {n:"London",c:"United Kingdom",lon:-0.13,lat:51.51,tz:0,t:u(21,30),k:2000},
+  {n:"Reykjavík",c:"Iceland",lon:-21.94,lat:64.15,tz:0,t:u(22,15),k:40},
+  {n:"Rio de Janeiro",c:"Brazil",lon:-43.17,lat:-22.91,tz:-3,t:u(22,45),k:2800},
+  {n:"New York",c:"United States",lon:-74.01,lat:40.71,tz:-5,t:u(0,0,1),k:3900},
+  {n:"Philadelphia",c:"United States",lon:-75.17,lat:39.95,tz:-5,t:u(0,30,1),k:1300},
+  {n:"Toronto",c:"Canada",lon:-79.38,lat:43.65,tz:-5,t:u(1,0,1),k:1300},
+  {n:"Chicago",c:"United States",lon:-87.63,lat:41.88,tz:-6,t:u(2,0,1),k:2000},
+  {n:"Mexico City",c:"Mexico",lon:-99.13,lat:19.43,tz:-6,t:u(2,45,1),k:5100},
+  {n:"Denver",c:"United States",lon:-104.99,lat:39.74,tz:-7,t:u(3,30,1),k:600},
+  {n:"Los Angeles",c:"United States",lon:-118.24,lat:34.05,tz:-8,t:u(4,30,1),k:3000},
+  {n:"Portland",c:"United States",lon:-122.68,lat:45.52,tz:-8,t:u(5,0,1),k:500},
+  {n:"Anchorage",c:"United States",lon:-149.90,lat:61.22,tz:-9,t:u(6,0,1),k:70},
+  {n:"Honolulu",c:"United States",lon:-157.86,lat:21.31,tz:-10,t:u(7,0,1),k:200}
+];
+const END=u(9,0,1), DWELL=10, NAUGHTY=.031;
+// Active window: 5pm to 11pm local time in every city. Children there are checked steadily across it.
+const WIN_FROM=17, WIN_TO=23;
+STOPS.forEach(s=>{s.ws=(WIN_FROM-s.tz)*60-210;s.we=s.ws+(WIN_TO-WIN_FROM)*60});
+const KIDS=STOPS.reduce((a,s)=>a+s.k*1000,0), BIRCH=Math.ceil(KIDS*NAUGHTY*1.08/1000)*1000;
+const checkedAt=m=>STOPS.reduce((a,s)=>a+s.k*1000*Math.min(1,Math.max(0,(m-s.ws)/(s.we-s.ws))),0);
+const PATH=[{...LAIR,t:0,dep:0},...STOPS.map(s=>({...s,dep:s.t+DWELL})),{...LAIR,t:END,dep:END}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Math.round(n).toLocaleString();
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const SEG=PATH.slice(1).map((p,i)=>hav(PATH[i],p));
+const TOTAL_KM=SEG.reduce((a,b)=>a+b,0);
+const clock=d=>String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
+
+const nightStart=y=>Date.UTC(y,11,5,3,30);
+function nightFor(now){let y=new Date(now).getUTCFullYear();if(now>nightStart(y)+(END+30)*60000)y++;return{y,start:nightStart(y)}}
+// Local time at a stop, as HH:MM.
+const localAt=(start,p,m)=>clock(new Date(start+m*60000+p.tz*3600000));
+
+function at(m){
+  if(m<=0)return{pos:LAIR,phase:"before",idx:0,km:0,speed:0};
+  if(m>=END)return{pos:LAIR,phase:"after",idx:PATH.length-1,km:TOTAL_KM,speed:0};
+  let km=0;
+  for(let i=0;i<PATH.length-1;i++){
+    const a=PATH[i],b=PATH[i+1];
+    if(m<a.dep){const f=(m-a.t)/(a.dep-a.t);return{pos:a,phase:"visit",idx:i,km,speed:0}}
+    if(m<b.t){const f=(m-a.dep)/(b.t-a.dep);return{pos:{lon:a.lon+(b.lon-a.lon)*f,lat:a.lat+(b.lat-a.lat)*f},phase:"travel",idx:i,next:i+1,km:km+SEG[i]*f,speed:SEG[i]/((b.t-a.dep)/60)}}
+    km+=SEG[i];
+  }
+  return{pos:LAIR,phase:"after",idx:PATH.length-1,km:TOTAL_KM,speed:0};
+}
+
+const SPRITE=`<svg width="46" height="62" viewBox="-23 -36 46 62" aria-hidden="true"><ellipse cx="0" cy="17" rx="13" ry="3.5" fill="#000" opacity=".45"/>
+<g stroke="#8a5a3a" stroke-width="1.6" stroke-linecap="round"><path d="M9 6 L19 -15"/><path d="M10 6 L22 -12"/><path d="M8 6 L16 -17"/></g>
+<path d="M-10 15 C-13 3 -9 -6 0 -7 C9 -6 13 3 10 15 Z" fill="#2b1813" stroke="#4a2a20" stroke-width="1"/>
+<path d="M-10 15 C-12 6 -10 -1 -5 -5 C-7 2 -7 9 -4 15Z" fill="#3d231b"/>
+<circle cx="0" cy="-11" r="6.8" fill="#2b1813" stroke="#4a2a20" stroke-width="1"/>
+<path d="M-4 -16 C-10 -21 -12 -28 -6 -33 C-8 -26 -5 -22 -1 -18Z" fill="#e9e2d4"/>
+<path d="M4 -16 C10 -21 12 -28 6 -33 C8 -26 5 -22 1 -18Z" fill="#cfc6b4"/>
+<circle cx="-2.4" cy="-11.5" r="1.3" fill="#ff6a4a"/><circle cx="2.4" cy="-11.5" r="1.3" fill="#ff6a4a"/>
+<path d="M-1.2 -7 L1.2 -7 L0.4 0 Q0 1.5 -0.4 0Z" fill="#e5432f"/>
+<path d="M-9 4 Q0 9 9 4" fill="none" stroke="#9aa3a0" stroke-width="1.2" stroke-dasharray="1.6 1.4"/></svg>`;
+
+// Map
+const map=L.map("map",{worldCopyJump:false,minZoom:2,maxZoom:7,zoomSnap:.5,attributionControl:false,zoomControl:false,maxBounds:[[-75,-260],[85,260]],maxBoundsViscosity:.8}).setView([LAIR.lat,LAIR.lon],3);
+L.control.zoom({position:"topright"}).addTo(map);
+fetch("countries-110m.json").then(r=>r.json()).then(w=>{
+  const geo=topojson.feature(w,w.objects.countries);
+  // Rings that cross the date line get their western half moved east so they do not stretch across the map.
+  const fix=r=>{if(r.some((c,i)=>i&&Math.abs(c[0]-r[i-1][0])>180))r.forEach(c=>{if(c[0]<0)c[0]+=360})};
+  geo.features.forEach(f=>{const g=f.geometry;if(!g)return;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>p.forEach(fix))});
+  L.geoJSON(geo,{interactive:false,style:{color:"#2c4a3b",weight:.8,fillColor:"#1b3328",fillOpacity:1}}).addTo(map).bringToBack();
+}).catch(()=>{});
+const ll=p=>[p.lat,p.lon];
+L.polyline(PATH.map(ll),{color:"#e9e2d4",opacity:.3,weight:1.5,dashArray:"4 6",interactive:false}).addTo(map);
+const trail=L.polyline([],{color:"#e5432f",weight:3,lineJoin:"round",interactive:false}).addTo(map);
+const dots=STOPS.map(p=>L.circleMarker(ll(p),{radius:5,weight:1.6,color:"#e9e2d4",fillColor:"#0b1410",fillOpacity:1}).bindTooltip(esc(p.n),{className:"lbl",direction:"top",offset:[0,-6]}).addTo(map));
+L.marker(ll(LAIR),{icon:L.divIcon({className:"",html:`<svg width="18" height="16" viewBox="0 0 18 16"><path d="M2 14 L9 2 L16 14Z" fill="none" stroke="#e5432f" stroke-width="1.8"/></svg>`,iconSize:[18,16],iconAnchor:[9,10]})}).bindTooltip("His lair",{className:"lbl",direction:"bottom",offset:[0,8]}).addTo(map);
+const kr=L.marker(ll(LAIR),{icon:L.divIcon({className:"kr",html:`<div class="ring"></div>${SPRITE}`,iconSize:[46,62],iconAnchor:[23,50]}),zIndexOffset:1000,keyboard:false}).addTo(map);
+let follow=true;
+const Recenter=L.Control.extend({options:{position:"topright"},onAdd(){
+  const b=L.DomUtil.create("button","recenter leaflet-bar");b.type="button";b.title="Recenter on Krampus";b.setAttribute("aria-label","Recenter on Krampus");
+  b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
+  L.DomEvent.disableClickPropagation(b);
+  L.DomEvent.on(b,"click",()=>{follow=true;b.classList.remove("off");map.panTo(kr.getLatLng())});
+  map.on("dragstart",()=>{follow=false;b.classList.add("off")});
+  return b}});
+new Recenter().addTo(map);
+
+function dur(ms){const t=Math.max(0,Math.round(ms/1000)),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),mi=Math.floor(t%3600/60),se=t%60;
+  return d>1?`${d} days ${h}h`:(d===1?`1 day ${h}h ${mi}m`:`${h}h ${String(mi).padStart(2,"0")}m ${String(se).padStart(2,"0")}s`)}
+
+let hot=[];
+function render(){
+  const now=Date.now(), night=nightFor(now), m=(now-night.start)/60000, st=at(m), P=PATH;
+  // HUD
+  const sub=$("hudSub"), eta=$("hudEta");
+  if(st.phase==="before"){
+    $("hudKicker").textContent="Resting in";$("hudPlace").textContent="Hohe Tauern, Austria";
+    sub.textContent="Sharpening birch switches. First stop: Auckland.";
+    eta.textContent=`Leaves the mountains in ${dur(night.start-now)}`;
+  }else if(st.phase==="after"){
+    $("hudKicker").textContent="Back in";$("hudPlace").textContent="Hohe Tauern, Austria";
+    sub.textContent="Chains hung up until next year. St Nicholas takes over.";
+    eta.textContent=`Next Krampusnacht in ${dur(nightStart(night.y+1)-now)}`;
+  }else if(st.phase==="visit"){
+    const p=P[st.idx];$("hudKicker").textContent="Now visiting";$("hudPlace").textContent=p.n+", "+p.c;
+    sub.textContent=`Arrived ${localAt(night.start,p,p.t)} local time`;eta.textContent=`Leaves in ${dur(night.start+p.dep*60000-now)}`;
+  }else{
+    const b=P[st.next];$("hudKicker").textContent="In the air, heading to";
+    $("hudPlace").textContent=b.n===LAIR.n?"His mountain lair":b.n+", "+b.c;
+    sub.textContent=st.idx===0?"Left the Hohe Tauern":"Just left "+P[st.idx].n;
+    eta.textContent=`Arrives in ${dur(night.start+b.t*60000-now)}`;
+  }
+  // stats
+  const kids=checkedAt(m);
+  $("sKids").textContent=fmt(kids);
+  $("sBirch").textContent=fmt(BIRCH-kids*NAUGHTY);
+  $("sDist").textContent=fmt(st.km)+" km";
+  $("sSpeed").textContent=fmt(st.speed)+" km/h";
+  // map
+  kr.setLatLng(ll(st.pos));
+  trail.setLatLngs(st.phase==="before"?[]:P.slice(0,st.idx+1).map(ll).concat([ll(st.pos)]));
+  const curI=st.phase==="visit"?st.idx:null;
+  const first=st.phase==="before"||st.phase==="after"?1:st.phase==="visit"?st.idx:st.next;
+  const want=[first].filter(i=>i>=1&&i<=STOPS.length);
+  dots.forEach((d,j)=>{const vis=m>=P[j+1].t;d.setStyle({color:vis?"#e5432f":"#e9e2d4",fillColor:vis?"#e5432f":"#0b1410",radius:want.includes(j+1)?7:5})});
+  if(String(want)!==String(hot)){hot.forEach(i=>dots[i-1]&&dots[i-1].closeTooltip());want.forEach(i=>dots[i-1].openTooltip());hot=want}
+  if(follow)map.panTo(ll(st.pos),{animate:false});
+  renderSched(night.start,first,st.phase==="visit"||st.phase==="travel");
+}
+
+let schedKey="";
+function renderSched(ns,first,curI){
+  const key=ns+":"+first+":"+curI;if(key===schedKey)return;schedKey=key;
+  const list=STOPS.slice(first-1,first+4).length?STOPS.slice(first-1,first+4):STOPS.slice(0,5);
+  $("sched").innerHTML=list.map((p,j)=>{
+    const mine=new Date(ns+p.t*60000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+    const on=j===0&&curI;
+    return `<li class="${on?"now":""}"><time>${localAt(ns,p,p.t)}<small>${esc(mine)} your time</small></time><div class="nm">${esc(p.n)}, ${esc(p.c)}</div></li>`}).join("");
+}
+render();
+setInterval(render,1000);
+}
+</script>
+</body>
+</html>
