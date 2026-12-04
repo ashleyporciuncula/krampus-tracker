@@ -6,43 +6,50 @@
 <title>Krampus Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+DW+Pica+SC&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=IM+Fell+DW+Pica+SC&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* VOICE: a mock-serious night watch, folk horror played warm, never gory.
    IDEA: an old Alpine Krampus postcard turned into a live world tracking screen.
    PICTURE: a dark world map with Krampus himself moving from evening to evening around the globe.
-   COLOUR and TYPE: pine-black ground, snow ink, one ember red. Blackletter title, IM Fell DW Pica SC for everything else.
+   COLOUR and TYPE: charcoal-plum night, pale ink, one red accent that glows. Metal Mania title, IM Fell DW Pica SC for everything else.
    LAYOUT: title, the map full width with a live readout, a ruled stat row, then the next five stops and lore. */
-:root{color-scheme:dark;--bg:#0b1410;--field:#0f1c17;--land:#1b3328;--ink:#eef1ea;--muted:#a9b5ac;--line:#25382e;--ember:#e5432f;--ember2:#ff7a5c;--bone:#e9e2d4}
+:root{color-scheme:dark;--bg:#0d0c11;--field:#121117;--land:#26232d;--ink:#eeecf1;--muted:#a8a4b1;--line:#2b2833;--ember:#e0141e;--ember2:#ff3b45;--bone:#e9e2d4}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IM Fell DW Pica SC",Georgia,serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-h1{font:400 clamp(44px,7vw,76px)/1.05 "UnifrakturMaguntia",serif;margin:0;color:var(--bone);text-wrap:balance}
+h1{font:400 clamp(44px,7vw,76px)/1.05 "Metal Mania",serif;margin:0;color:var(--bone);text-wrap:balance}
 h2{font:400 clamp(28px,3.2vw,36px)/1.1 "IM Fell DW Pica SC",Georgia,serif;margin:0 0 16px;text-wrap:balance}
 .top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;padding-bottom:20px}
 .top p{margin:6px 0 0;color:var(--muted);max-width:60ch}
 .pill{display:inline-flex;align-items:center;gap:8px;color:var(--ink);white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--ember);animation:glow 1.4s ease-in-out infinite}
-@keyframes glow{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(229,67,47,.7)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(229,67,47,0)}}
+@keyframes glow{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(224,20,30,.7)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(224,20,30,0)}}
 .mapbox{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--field)}
-#map{height:clamp(360px,52vw,580px);background:radial-gradient(ellipse at 50% 40%,#132a20 0%,var(--field) 70%);font:inherit}
+#map{height:clamp(360px,52vw,580px);background:radial-gradient(ellipse at 50% 45%,#1b1922 0%,var(--field) 75%);font:inherit}
 .leaflet-container{background:transparent}
-.leaflet-control-zoom a{background:#16251e;color:var(--ink);border-color:var(--line)}
-.leaflet-control-zoom a:hover{background:#1f3329}
-.leaflet-tooltip.lbl{background:rgba(11,20,16,.88);color:#fff;border:1px solid var(--line);border-radius:8px;font:400 15px "IM Fell DW Pica SC",Georgia,serif;box-shadow:none;padding:2px 8px}
+.leaflet-control-zoom a{background:#1c1a22;color:var(--ink);border-color:var(--line)}
+.leaflet-control-zoom a:hover{background:#282530}
+.leaflet-tooltip.lbl{background:rgba(13,12,17,.88);color:#fff;border:1px solid var(--line);border-radius:8px;font:400 15px "IM Fell DW Pica SC",Georgia,serif;box-shadow:none;padding:2px 8px}
 .leaflet-tooltip.lbl::before{display:none}
+.glow{filter:drop-shadow(0 0 4px rgba(255,40,50,.9)) drop-shadow(0 0 12px rgba(224,20,30,.6))}
+.beam{filter:drop-shadow(0 0 5px rgba(255,60,70,.8))}
+.halo{filter:blur(5px)}
+.kr::after{content:"";position:absolute;left:50%;top:78%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#ffe9e9 0%,#ff6b6b 30%,rgba(224,20,30,.55) 60%,transparent 72%);z-index:-1}
+.city{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font:13px/1 "IM Fell DW Pica SC",Georgia,serif;color:#b9c4bc;text-shadow:0 0 3px #0d0c11,0 0 3px #0d0c11,0 0 5px #0d0c11}
+.city::before{content:"";display:inline-block;width:4px;height:4px;margin:0 5px 1px 0;border-radius:50%;background:#cfd8d1;vertical-align:middle}
+.city.cap{color:#e6ece7;font-size:14px}
 .kr{position:relative}
 .kr .ring{position:absolute;left:50%;top:70%;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid var(--ember);border-radius:50%;animation:ring 1.8s ease-out infinite}
 @keyframes ring{from{opacity:.7;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
-.hud{position:absolute;z-index:1000;left:16px;top:16px;max-width:min(360px,calc(100% - 80px));background:rgba(11,20,16,.88);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.hud{position:absolute;z-index:1000;left:16px;top:16px;max-width:min(360px,calc(100% - 80px));background:rgba(13,12,17,.88);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .hud b{display:block;font-size:22px;line-height:1.15}
 .hud span{color:var(--muted);font-size:15px}
 .hud .eta{margin-top:8px;font-variant-numeric:tabular-nums;color:var(--ember2);font-weight:700;font-size:15px}
-.recenter{display:grid;place-items:center;width:44px;height:44px;padding:0;background:#16251e;border:0;color:var(--ink);cursor:pointer}
-.recenter:hover{background:#1f3329}.recenter.off{color:var(--ember2)}
+.recenter{display:grid;place-items:center;width:44px;height:44px;padding:0;background:#1c1a22;border:0;color:var(--ink);cursor:pointer}
+.recenter:hover{background:#282530}.recenter.off{color:var(--ember2)}
 .recenter:focus-visible{outline:3px solid var(--ember2);outline-offset:2px}
 .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:24px}
@@ -56,7 +63,7 @@ ol.sched{list-style:none;margin:0;padding:0}
 .sched time{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 .sched time small{display:block;font-size:13px;font-weight:500}
 .sched .nm{font-weight:700}
-.sched li.now{background:linear-gradient(90deg,rgba(229,67,47,.16),transparent);margin-inline:-12px;padding-inline:12px;border-radius:8px}
+.sched li.now{background:linear-gradient(90deg,rgba(224,20,30,.16),transparent);margin-inline:-12px;padding-inline:12px;border-radius:8px}
 .sched li.now time{color:var(--ember2)}
 .lore p{margin:0 0 14px;max-width:62ch}
 .fine{color:var(--muted);font-size:15px}
@@ -190,25 +197,51 @@ const SPRITE=`<svg width="46" height="62" viewBox="-23 -36 46 62" aria-hidden="t
 <circle cx="0" cy="-11" r="6.8" fill="#2b1813" stroke="#4a2a20" stroke-width="1"/>
 <path d="M-4 -16 C-10 -21 -12 -28 -6 -33 C-8 -26 -5 -22 -1 -18Z" fill="#e9e2d4"/>
 <path d="M4 -16 C10 -21 12 -28 6 -33 C8 -26 5 -22 1 -18Z" fill="#cfc6b4"/>
-<circle cx="-2.4" cy="-11.5" r="1.3" fill="#ff6a4a"/><circle cx="2.4" cy="-11.5" r="1.3" fill="#ff6a4a"/>
-<path d="M-1.2 -7 L1.2 -7 L0.4 0 Q0 1.5 -0.4 0Z" fill="#e5432f"/>
+<circle cx="-2.4" cy="-11.5" r="1.3" fill="#ff2a33"/><circle cx="2.4" cy="-11.5" r="1.3" fill="#ff2a33"/>
+<path d="M-1.2 -7 L1.2 -7 L0.4 0 Q0 1.5 -0.4 0Z" fill="#e0141e"/>
 <path d="M-9 4 Q0 9 9 4" fill="none" stroke="#9aa3a0" stroke-width="1.2" stroke-dasharray="1.6 1.4"/></svg>`;
 
 // Map
-const map=L.map("map",{worldCopyJump:false,minZoom:2,maxZoom:7,zoomSnap:.5,attributionControl:false,zoomControl:false,maxBounds:[[-75,-260],[85,260]],maxBoundsViscosity:.8}).setView([LAIR.lat,LAIR.lon],3);
+const map=L.map("map",{worldCopyJump:false,minZoom:2,maxZoom:8,zoomSnap:.5,attributionControl:false,zoomControl:false,maxBounds:[[-75,-260],[85,260]],maxBoundsViscosity:.8}).setView([LAIR.lat,LAIR.lon],3);
 L.control.zoom({position:"topright"}).addTo(map);
-fetch("countries-110m.json").then(r=>r.json()).then(w=>{
+fetch("countries-50m.json").then(r=>r.json()).then(w=>{
   const geo=topojson.feature(w,w.objects.countries);
   // Rings that cross the date line get their western half moved east so they do not stretch across the map.
   const fix=r=>{if(r.some((c,i)=>i&&Math.abs(c[0]-r[i-1][0])>180))r.forEach(c=>{if(c[0]<0)c[0]+=360})};
   geo.features.forEach(f=>{const g=f.geometry;if(!g)return;(g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(p=>p.forEach(fix))});
-  L.geoJSON(geo,{interactive:false,style:{color:"#2c4a3b",weight:.8,fillColor:"#1b3328",fillOpacity:1}}).addTo(map).bringToBack();
+  L.geoJSON(geo,{interactive:false,style:{color:"#4a4654",weight:.7,fillColor:"#26232d",fillOpacity:1}}).addTo(map).bringToBack();
 }).catch(()=>{});
 const ll=p=>[p.lat,p.lon];
-L.polyline(PATH.map(ll),{color:"#e9e2d4",opacity:.3,weight:1.5,dashArray:"4 6",interactive:false}).addTo(map);
-const trail=L.polyline([],{color:"#e5432f",weight:3,lineJoin:"round",interactive:false}).addTo(map);
-const dots=STOPS.map(p=>L.circleMarker(ll(p),{radius:5,weight:1.6,color:"#e9e2d4",fillColor:"#0b1410",fillOpacity:1}).bindTooltip(esc(p.n),{className:"lbl",direction:"top",offset:[0,-6]}).addTo(map));
-L.marker(ll(LAIR),{icon:L.divIcon({className:"",html:`<svg width="18" height="16" viewBox="0 0 18 16"><path d="M2 14 L9 2 L16 14Z" fill="none" stroke="#e5432f" stroke-width="1.8"/></svg>`,iconSize:[18,16],iconAnchor:[9,10]})}).bindTooltip("His lair",{className:"lbl",direction:"bottom",offset:[0,8]}).addTo(map);
+// Cities from Natural Earth. Each has the zoom level its label first appears at, so more show as you zoom in.
+// Labels that would overlap a bigger city's label are skipped.
+map.createPane("cities").style.zIndex=450;
+const cityLayer=L.layerGroup([],{pane:"cities"}).addTo(map);
+let CITIES=[];
+const STOPNAMES=new Set(); // the stop shown with its own label is left out here
+function drawCities(){
+  cityLayer.clearLayers();
+  const z=map.getZoom(),b=map.getBounds().pad(.05),boxes=[];let n=0;
+  for(const [name,lon,lat,mz,cap] of CITIES){
+    if(mz>z+.6)break;
+    if(!b.contains([lat,lon]))continue;
+    if(STOPNAMES.has(name))continue;
+    const pt=map.latLngToContainerPoint([lat,lon]),w=name.length*7.2+12,box=[pt.x-4,pt.y-9,pt.x+w,pt.y+9];
+    if(boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))continue;
+    boxes.push(box);
+    cityLayer.addLayer(L.marker([lat,lon],{pane:"cities",interactive:false,keyboard:false,icon:L.divIcon({className:"",html:`<span class="city${cap?" cap":""}">${esc(name)}</span>`,iconSize:[0,0],iconAnchor:[2,7]})}));
+    if(++n>=350)break;
+  }
+}
+fetch("cities.json").then(r=>r.json()).then(c=>{CITIES=c;drawCities()}).catch(()=>{});
+map.on("moveend zoomend",drawCities);
+L.polyline(PATH.map(ll),{color:"#d9d4e0",opacity:.22,weight:1.2,dashArray:"3 6",interactive:false}).addTo(map);
+// Visited places get a soft ember halo, like heat left behind.
+const halos=STOPS.map(p=>L.circleMarker(ll(p),{radius:16,stroke:false,fillColor:"#e0141e",fillOpacity:0,interactive:false,className:"halo"}).addTo(map));
+const trail=L.polyline([],{color:"#ff2a33",weight:2.5,lineJoin:"round",interactive:false,className:"glow"}).addTo(map);
+// Beams from Krampus to the next four stops, fading with each one.
+const beams=[1,.6,.4,.25].map(o=>L.polyline([],{color:"#ff4a52",opacity:o*.85,weight:2,interactive:false,className:"beam"}).addTo(map));
+const dots=STOPS.map(p=>L.circleMarker(ll(p),{radius:4,weight:1.4,color:"#efeaf3",fillColor:"#0d0c11",fillOpacity:1}).bindTooltip(esc(p.n),{className:"lbl",direction:"top",offset:[0,-6]}).addTo(map));
+L.marker(ll(LAIR),{icon:L.divIcon({className:"",html:`<svg width="18" height="16" viewBox="0 0 18 16"><path d="M2 14 L9 2 L16 14Z" fill="none" stroke="#e0141e" stroke-width="1.8"/></svg>`,iconSize:[18,16],iconAnchor:[9,10]})}).bindTooltip("His lair",{className:"lbl",direction:"bottom",offset:[0,8]}).addTo(map);
 const kr=L.marker(ll(LAIR),{icon:L.divIcon({className:"kr",html:`<div class="ring"></div>${SPRITE}`,iconSize:[46,62],iconAnchor:[23,50]}),zIndexOffset:1000,keyboard:false}).addTo(map);
 let follow=true;
 const Recenter=L.Control.extend({options:{position:"topright"},onAdd(){
@@ -257,8 +290,10 @@ function render(){
   const curI=st.phase==="visit"?st.idx:null;
   const first=st.phase==="before"||st.phase==="after"?1:st.phase==="visit"?st.idx:st.next;
   const want=[first].filter(i=>i>=1&&i<=STOPS.length);
-  dots.forEach((d,j)=>{const vis=m>=P[j+1].t;d.setStyle({color:vis?"#e5432f":"#e9e2d4",fillColor:vis?"#e5432f":"#0b1410",radius:want.includes(j+1)?7:5})});
-  if(String(want)!==String(hot)){hot.forEach(i=>dots[i-1]&&dots[i-1].closeTooltip());want.forEach(i=>dots[i-1].openTooltip());hot=want}
+  dots.forEach((d,j)=>{const vis=m>=P[j+1].t;d.setStyle({color:vis?"#ff2a33":"#efeaf3",fillColor:vis?"#ff2a33":"#0d0c11",radius:want.includes(j+1)?6:4});halos[j].setStyle({fillOpacity:vis?.32:0})});
+  const nb=st.phase==="after"?[]:[0,1,2,3].map(k=>P[(st.phase==="visit"?st.idx+1:st.phase==="travel"?st.next:1)+k]).filter(p=>p&&p.n!==LAIR.n);
+  beams.forEach((b,k)=>b.setLatLngs(nb[k]?[ll(st.pos),ll(nb[k])]:[]));
+  if(String(want)!==String(hot)){hot.forEach(i=>dots[i-1]&&dots[i-1].closeTooltip());want.forEach(i=>dots[i-1].openTooltip());hot=want;STOPNAMES.clear();want.forEach(i=>STOPNAMES.add(P[i].n));drawCities()}
   if(follow)map.panTo(ll(st.pos),{animate:false});
   renderSched(night.start,first,st.phase==="visit"||st.phase==="travel");
 }
