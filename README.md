@@ -2,6 +2,8 @@
 
 Follow Krampus around the world on Krampusnacht, 5 December.
 
+He visits every city of 500,000 people or more (from Natural Earth), plus the Alpine towns where Krampus is at home, one time zone at a time from east to west. The list is in `stops.json`.
+
 Live at https://ashleyporciuncula.github.io/krampus-tracker/
 
 Map and city data: Natural Earth (via world-atlas and natural-earth-vector). Map: Leaflet.

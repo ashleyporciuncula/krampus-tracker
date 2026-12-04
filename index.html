@@ -31,10 +31,7 @@ h2{font:400 clamp(30px,3.4vw,40px)/1.1 "Pirata One",serif;margin:0 0 16px;text-w
 .leaflet-control-zoom a:hover{background:#282530}
 .leaflet-tooltip.lbl{background:rgba(13,12,17,.88);color:#fff;border:1px solid var(--line);border-radius:8px;font:400 15px "Rosarivo",Georgia,serif;box-shadow:none;padding:2px 8px}
 .leaflet-tooltip.lbl::before{display:none}
-.glow{filter:drop-shadow(0 0 4px rgba(255,40,50,.9)) drop-shadow(0 0 12px rgba(224,20,30,.6))}
-.beam{filter:drop-shadow(0 0 5px rgba(255,60,70,.8))}
-.halo{filter:blur(5px)}
-.kr::after{content:"";position:absolute;left:50%;top:78%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#ffe9e9 0%,#ff6b6b 30%,rgba(224,20,30,.55) 60%,transparent 72%);z-index:-1}
+.here{border-radius:50%;background:radial-gradient(circle,#fff 0 3px,#ff3b45 4px 5px,rgba(224,20,30,.55) 7px,rgba(224,20,30,.18) 12px,transparent 17px);filter:drop-shadow(0 0 6px rgba(255,40,50,.9))}
 .city{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font:13px/1 "Rosarivo",Georgia,serif;color:#b9c4bc;text-shadow:0 0 3px #0d0c11,0 0 3px #0d0c11,0 0 5px #0d0c11}
 .city::before{content:"";display:inline-block;width:4px;height:4px;margin:0 5px 1px 0;border-radius:50%;background:#cfd8d1;vertical-align:middle}
 .city.cap{color:#e6ece7;font-size:14px}
@@ -105,81 +102,70 @@ ol.sched{list-style:none;margin:0;padding:0}
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 {
-const LAIR={n:"Hohe Tauern",c:"Austria",lon:12.75,lat:47.08,tz:1};
-// Route as planned for 5pm to 11pm local. u() turns a UTC clock time on 5 December into minutes from 03:30 UTC.
-const u=(h,m,day=0)=>day*1440+h*60+m-210;
-const STOPS=[
-  {n:"Auckland",c:"New Zealand",lon:174.76,lat:-36.85,tz:13,t:u(5,0),k:350},
-  {n:"Sydney",c:"Australia",lon:151.21,lat:-33.87,tz:11,t:u(7,0),k:1100},
-  {n:"Tokyo",c:"Japan",lon:139.69,lat:35.69,tz:9,t:u(9,0),k:5500},
-  {n:"Seoul",c:"South Korea",lon:126.98,lat:37.57,tz:9,t:u(9,30),k:1900},
-  {n:"Beijing",c:"China",lon:116.40,lat:39.90,tz:8,t:u(10,30),k:3200},
-  {n:"Hong Kong",c:"China",lon:114.17,lat:22.32,tz:8,t:u(11,0),k:1000},
-  {n:"Singapore",c:"Singapore",lon:103.82,lat:1.35,tz:8,t:u(11,45),k:900},
-  {n:"Mumbai",c:"India",lon:72.88,lat:19.08,tz:5.5,t:u(13,0),k:5000},
-  {n:"Dubai",c:"United Arab Emirates",lon:55.27,lat:25.20,tz:4,t:u(14,0),k:600},
-  {n:"Moscow",c:"Russia",lon:37.62,lat:55.76,tz:3,t:u(15,0),k:2400},
-  {n:"Istanbul",c:"Türkiye",lon:28.98,lat:41.01,tz:3,t:u(15,30),k:3800},
-  {n:"Cape Town",c:"South Africa",lon:18.42,lat:-33.92,tz:2,t:u(16,0),k:1200},
-  {n:"Budapest",c:"Hungary",lon:19.04,lat:47.50,tz:1,t:u(16,45),k:300},
-  {n:"Vienna",c:"Austria",lon:16.37,lat:48.21,tz:1,t:u(17,15),k:350},
-  {n:"Prague",c:"Czech Republic",lon:14.42,lat:50.08,tz:1,t:u(17,45),k:220},
-  {n:"Ljubljana",c:"Slovenia",lon:14.51,lat:46.06,tz:1,t:u(18,15),k:50},
-  {n:"Graz",c:"Austria",lon:15.44,lat:47.07,tz:1,t:u(18,40),k:50},
-  {n:"Salzburg",c:"Austria",lon:13.04,lat:47.80,tz:1,t:u(19,5),k:30},
-  {n:"Bolzano",c:"South Tyrol, Italy",lon:11.35,lat:46.50,tz:1,t:u(19,30),k:20},
-  {n:"Innsbruck",c:"Austria",lon:11.40,lat:47.27,tz:1,t:u(19,55),k:25},
-  {n:"Munich",c:"Germany",lon:11.58,lat:48.14,tz:1,t:u(20,20),k:250},
-  {n:"London",c:"United Kingdom",lon:-0.13,lat:51.51,tz:0,t:u(21,30),k:2000},
-  {n:"Reykjavík",c:"Iceland",lon:-21.94,lat:64.15,tz:0,t:u(22,15),k:40},
-  {n:"Rio de Janeiro",c:"Brazil",lon:-43.17,lat:-22.91,tz:-3,t:u(22,45),k:2800},
-  {n:"New York",c:"United States",lon:-74.01,lat:40.71,tz:-5,t:u(0,0,1),k:3900},
-  {n:"Philadelphia",c:"United States",lon:-75.17,lat:39.95,tz:-5,t:u(0,30,1),k:1300},
-  {n:"Toronto",c:"Canada",lon:-79.38,lat:43.65,tz:-5,t:u(1,0,1),k:1300},
-  {n:"Chicago",c:"United States",lon:-87.63,lat:41.88,tz:-6,t:u(2,0,1),k:2000},
-  {n:"Mexico City",c:"Mexico",lon:-99.13,lat:19.43,tz:-6,t:u(2,45,1),k:5100},
-  {n:"Denver",c:"United States",lon:-104.99,lat:39.74,tz:-7,t:u(3,30,1),k:600},
-  {n:"Los Angeles",c:"United States",lon:-118.24,lat:34.05,tz:-8,t:u(4,30,1),k:3000},
-  {n:"Portland",c:"United States",lon:-122.68,lat:45.52,tz:-8,t:u(5,0,1),k:500},
-  {n:"Anchorage",c:"United States",lon:-149.90,lat:61.22,tz:-9,t:u(6,0,1),k:70},
-  {n:"Honolulu",c:"United States",lon:-157.86,lat:21.31,tz:-10,t:u(7,0,1),k:200}
-];
-const DWELL=10, NAUGHTY=.031;
+const LAIR={n:"Hohe Tauern",c:"Austria",lon:12.75,lat:47.08,off:60};
+const DWELL=4, NAUGHTY=.031, CHILD=.2;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Math.round(n).toLocaleString();
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const clock=d=>String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
+
 // Active hours, in each city's local time. Set them in the address: ?start=2000&end=0000 (an end at or before the start runs past midnight).
 const hhmm=(v,d)=>{const m=/^([01]\d|2[0-3])([0-5]\d)$/.exec(v||"");return m?+m[1]*60+ +m[2]:d};
 const QS=new URLSearchParams(location.search);
 const WS=hhmm(QS.get("start"),17*60);
 let WE=hhmm(QS.get("end"),23*60);if(WE<=WS)WE+=1440;
-const WLEN=WE-WS;
-// Each stop's arrival keeps its place inside the window: the route was planned for 5pm to 11pm local.
-STOPS.forEach(s=>{const loc0=s.t+210+s.tz*60;s.t=WS+(loc0-1020)/360*WLEN-s.tz*60-210});
-STOPS.forEach((s,i)=>{if(i&&s.t<STOPS[i-1].t+DWELL+10)s.t=STOPS[i-1].t+DWELL+10;s.t=Math.round(s.t)});
-const BASE=STOPS[0].t-90;
-STOPS.forEach(s=>{s.t-=BASE;s.ws=WS-s.tz*60-210-BASE;s.we=s.ws+WLEN});
-const END=STOPS[STOPS.length-1].t+120;
-// Children in each city are checked steadily across its active hours.
-const KIDS=STOPS.reduce((a,s)=>a+s.k*1000,0), BIRCH=Math.ceil(KIDS*NAUGHTY*1.08/1000)*1000;
-const checkedAt=m=>STOPS.reduce((a,s)=>a+s.k*1000*Math.min(1,Math.max(0,(m-s.ws)/(s.we-s.ws))),0);
-const PATH=[{...LAIR,t:0,dep:0},...STOPS.map(s=>({...s,dep:s.t+DWELL})),{...LAIR,t:END,dep:END}];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=n=>Math.round(n).toLocaleString();
-const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-const SEG=PATH.slice(1).map((p,i)=>hav(PATH[i],p));
-const TOTAL_KM=SEG.reduce((a,b)=>a+b,0);
-const clock=d=>String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
-
-const nightStart=y=>Date.UTC(y,11,5,3,30)+BASE*60000;
+const WLEN=WE-WS, MID=WS+WLEN/2;
 // For testing, ?date=2026-12-04 (or ?date=today) runs Krampusnacht on that evening instead of 5 December.
 const TEST=(()=>{const v=QS.get("date");if(!v)return null;
   if(v==="today"){const d=new Date();return[d.getFullYear(),d.getMonth(),d.getDate()]}
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return null;
   const d=new Date(Date.UTC(+m[1],m[2]-1,+m[3]));return d.getUTCMonth()===m[2]-1?[+m[1],m[2]-1,+m[3]]:null})();
+const REF=TEST?Date.UTC(TEST[0],TEST[1],TEST[2]):Date.UTC(new Date().getUTCFullYear(),11,5);
+
+// A city's real UTC offset on the night, in minutes.
+const offCache={};
+function offsetMin(tz){
+  if(tz in offCache)return offCache[tz];
+  let o=null;
+  try{const v=new Intl.DateTimeFormat("en-US",{timeZone:tz,timeZoneName:"longOffset"}).formatToParts(new Date(REF+18*3600000)).find(p=>p.type==="timeZoneName").value;
+    const m=/GMT([+-])(\d{1,2}):?(\d{2})?/.exec(v);o=m?(m[1]==="-"?-1:1)*(+m[2]*60+ +(m[3]||0)):0}catch(e){}
+  return offCache[tz]=o;
+}
+
+// The route: every city of 500,000 people or more, plus the Alpine towns where Krampus is at home.
+// He works one time zone at a time, from the furthest east to the furthest west, reaching each city
+// in the middle hour of its active hours. Inside a zone he sweeps east to west in strips, up one and down the next.
+let STOPS=[],PATH=[],SEG=[],TOTAL_KM=0,END=0,BASE=0,KIDS=0,BIRCH=0;
+function build(raw){
+  const all=raw.map(([n,c,lon,lat,tz,pop])=>{const o=offsetMin(tz);return{n,c,lon,lat,pop,off:o===null?Math.round(lon/15)*60:o}});
+  const groups=new Map();all.forEach(s=>{if(!groups.has(s.off))groups.set(s.off,[]);groups.get(s.off).push(s)});
+  const offs=[...groups.keys()].sort((a,b)=>b-a), out=[];
+  offs.forEach((o,gi)=>{
+    const start=MID-30-o, next=gi<offs.length-1?MID-30-offs[gi+1]:start+60, len=Math.max(6,Math.min(60,next-start));
+    const g=groups.get(o).map(s=>({...s,x:o>=600&&s.lon<0?s.lon+360:o<=-540&&s.lon>0?s.lon-360:s.lon}));
+    const maxX=Math.max(...g.map(s=>s.x));
+    g.forEach(s=>s.strip=Math.floor((maxX-s.x)/4));
+    g.sort((a,b)=>a.strip-b.strip||(a.strip%2?b.lat-a.lat:a.lat-b.lat));
+    g.forEach((s,i)=>{s.t=start+len*(i+.5)/g.length;out.push(s)});
+  });
+  BASE=Math.floor(out[0].t-60);
+  out.forEach((s,i)=>{s.t-=BASE;s.ws=WS-s.off-BASE;s.we=s.ws+WLEN});
+  out.forEach((s,i)=>{const gap=(i<out.length-1?out[i+1].t:s.t+60)-s.t;s.dep=s.t+Math.min(DWELL,gap*.4)});
+  STOPS=out;END=out[out.length-1].t+60;
+  PATH=[{...LAIR,t:0,dep:0},...STOPS,{...LAIR,t:END,dep:END}];
+  SEG=PATH.slice(1).map((p,i)=>hav(PATH[i],p));TOTAL_KM=SEG.reduce((a,b)=>a+b,0);
+  KIDS=STOPS.reduce((a,s)=>a+s.pop*CHILD,0);BIRCH=Math.ceil(KIDS*NAUGHTY*1.08/1000)*1000;
+}
+// Children in each city are checked steadily across its active hours.
+const checkedAt=m=>STOPS.reduce((a,s)=>a+s.pop*CHILD*Math.min(1,Math.max(0,(m-s.ws)/WLEN)),0);
+
+const nightStart=y=>Date.UTC(y,11,5)+BASE*60000;
 function nightFor(now){
-  if(TEST)return{y:TEST[0],start:Date.UTC(TEST[0],TEST[1],TEST[2],3,30)+BASE*60000};
+  if(TEST)return{y:TEST[0],start:REF+BASE*60000};
   let y=new Date(now).getUTCFullYear();if(now>nightStart(y)+(END+30)*60000)y++;return{y,start:nightStart(y)}}
 // Local time at a stop, as HH:MM.
-const localAt=(start,p,m)=>clock(new Date(start+m*60000+p.tz*3600000));
+const localAt=(start,p,m)=>clock(new Date(start+m*60000+p.off*60000));
 
 function at(m){
   if(m<=0)return{pos:LAIR,phase:"before",idx:0,km:0,speed:0};
@@ -187,7 +173,7 @@ function at(m){
   let km=0;
   for(let i=0;i<PATH.length-1;i++){
     const a=PATH[i],b=PATH[i+1];
-    if(m<a.dep){const f=(m-a.t)/(a.dep-a.t);return{pos:a,phase:"visit",idx:i,km,speed:0}}
+    if(m<a.dep)return{pos:a,phase:"visit",idx:i,km,speed:0};
     if(m<b.t){const f=(m-a.dep)/(b.t-a.dep);return{pos:{lon:a.lon+(b.lon-a.lon)*f,lat:a.lat+(b.lat-a.lat)*f},phase:"travel",idx:i,next:i+1,km:km+SEG[i]*f,speed:SEG[i]/((b.t-a.dep)/60)}}
     km+=SEG[i];
   }
@@ -238,13 +224,11 @@ function drawCities(){
 }
 fetch("cities.json").then(r=>r.json()).then(c=>{CITIES=c;drawCities()}).catch(()=>{});
 map.on("moveend zoomend",drawCities);
-L.polyline(PATH.map(ll),{color:"#d9d4e0",opacity:.22,weight:1.2,dashArray:"3 6",interactive:false}).addTo(map);
-// Visited places get a soft ember halo, like heat left behind.
-const halos=STOPS.map(p=>L.circleMarker(ll(p),{radius:16,stroke:false,fillColor:"#e0141e",fillOpacity:0,interactive:false,className:"halo"}).addTo(map));
-const trail=L.polyline([],{color:"#ff2a33",weight:2.5,lineJoin:"round",interactive:false,className:"glow"}).addTo(map);
-// Beams from Krampus to the next four stops, fading with each one.
-const beams=[1,.6,.4,.25].map(o=>L.polyline([],{color:"#ff4a52",opacity:o*.85,weight:2,interactive:false,className:"beam"}).addTo(map));
-const dots=STOPS.map(p=>L.circleMarker(ll(p),{radius:4,weight:1.4,color:"#efeaf3",fillColor:"#0d0c11",fillOpacity:1}).bindTooltip(esc(p.n),{className:"lbl",direction:"top",offset:[0,-6]}).addTo(map));
+const trail=L.polyline([],{color:"#ff2a33",weight:2,opacity:.85,lineJoin:"round",interactive:false}).addTo(map);
+// Lines from Krampus to the next four stops, fading with each one.
+const beams=[1,.6,.4,.25].map(o=>L.polyline([],{color:"#ff4a52",opacity:o*.7,weight:1.5,interactive:false}).addTo(map));
+// The one glowing place: the city he is in or heading to.
+const here=L.marker(ll(LAIR),{icon:L.divIcon({className:"here",iconSize:[34,34],iconAnchor:[17,17]}),interactive:false,keyboard:false,zIndexOffset:500}).bindTooltip("",{className:"lbl",direction:"top",offset:[0,-12],permanent:true}).addTo(map);
 L.marker(ll(LAIR),{icon:L.divIcon({className:"",html:`<svg width="18" height="16" viewBox="0 0 18 16"><path d="M2 14 L9 2 L16 14Z" fill="none" stroke="#e0141e" stroke-width="1.8"/></svg>`,iconSize:[18,16],iconAnchor:[9,10]})}).bindTooltip("His lair",{className:"lbl",direction:"bottom",offset:[0,8]}).addTo(map);
 const kr=L.marker(ll(LAIR),{icon:L.divIcon({className:"kr",html:`<div class="ring"></div>${SPRITE}`,iconSize:[46,62],iconAnchor:[23,50]}),zIndexOffset:1000,keyboard:false}).addTo(map);
 let follow=true;
@@ -260,14 +244,14 @@ new Recenter().addTo(map);
 function dur(ms){const t=Math.max(0,Math.round(ms/1000)),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),mi=Math.floor(t%3600/60),se=t%60;
   return d>1?`${d} days ${h}h`:(d===1?`1 day ${h}h ${mi}m`:`${h}h ${String(mi).padStart(2,"0")}m ${String(se).padStart(2,"0")}s`)}
 
-let hot=[];
+let hot="";
 function render(){
   const now=Date.now(), night=nightFor(now), m=(now-night.start)/60000, st=at(m), P=PATH;
   // HUD
   const sub=$("hudSub"), eta=$("hudEta");
   if(st.phase==="before"){
     $("hudKicker").textContent="Resting in";$("hudPlace").textContent="Hohe Tauern, Austria";
-    sub.textContent="Sharpening birch switches. First stop: Auckland.";
+    sub.textContent=`Sharpening birch switches. First stop: ${STOPS[0].n}.`;
     eta.textContent=`Leaves the mountains in ${dur(night.start-now)}`;
   }else if(st.phase==="after"){
     $("hudKicker").textContent="Back in";$("hudPlace").textContent="Hohe Tauern, Austria";
@@ -290,14 +274,14 @@ function render(){
   $("sSpeed").textContent=fmt(st.speed)+" km/h";
   // map
   kr.setLatLng(ll(st.pos));
-  trail.setLatLngs(st.phase==="before"?[]:P.slice(0,st.idx+1).map(ll).concat([ll(st.pos)]));
-  const curI=st.phase==="visit"?st.idx:null;
+  // Only his last 15 stops are drawn, so the map stays readable.
+  trail.setLatLngs(st.phase==="before"?[]:P.slice(Math.max(0,st.idx-14),st.idx+1).map(ll).concat([ll(st.pos)]));
   const first=st.phase==="before"||st.phase==="after"?1:st.phase==="visit"?st.idx:st.next;
-  const want=[first].filter(i=>i>=1&&i<=STOPS.length);
-  dots.forEach((d,j)=>{const vis=m>=P[j+1].t;d.setStyle({color:vis?"#ff2a33":"#efeaf3",fillColor:vis?"#ff2a33":"#0d0c11",radius:want.includes(j+1)?6:4});halos[j].setStyle({fillOpacity:vis?.32:0})});
+  const cur=first>=1&&first<=STOPS.length?STOPS[first-1]:null;
+  if(cur&&cur.n!==hot){here.setLatLng(ll(cur)).setTooltipContent(esc(cur.n));hot=cur.n;STOPNAMES.clear();STOPNAMES.add(cur.n);drawCities()}
+  here.setOpacity(st.phase==="after"?0:1);
   const nb=st.phase==="after"?[]:[0,1,2,3].map(k=>P[(st.phase==="visit"?st.idx+1:st.phase==="travel"?st.next:1)+k]).filter(p=>p&&p.n!==LAIR.n);
   beams.forEach((b,k)=>b.setLatLngs(nb[k]?[ll(st.pos),ll(nb[k])]:[]));
-  if(String(want)!==String(hot)){hot.forEach(i=>dots[i-1]&&dots[i-1].closeTooltip());want.forEach(i=>dots[i-1].openTooltip());hot=want;STOPNAMES.clear();want.forEach(i=>STOPNAMES.add(P[i].n));drawCities()}
   if(follow)map.panTo(ll(st.pos),{animate:false});
   renderSched(night.start,first,st.phase==="visit"||st.phase==="travel");
 }
@@ -311,8 +295,7 @@ function renderSched(ns,first,curI){
     const on=j===0&&curI;
     return `<li class="${on?"now":""}"><time>${localAt(ns,p,p.t)}<small>${esc(mine)} your time</small></time><div class="nm">${esc(p.n)}, ${esc(p.c)}</div></li>`}).join("");
 }
-render();
-setInterval(render,1000);
+fetch("stops.json").then(r=>r.json()).then(d=>{build(d);render();setInterval(render,1000)}).catch(()=>{$("hudSub").textContent="The route could not be loaded."});
 }
 </script>
 </body>
