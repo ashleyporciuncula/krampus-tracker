@@ -5,3 +5,7 @@ Follow Krampus around the world on Krampusnacht, 5 December.
 Live at https://ashleyporciuncula.github.io/krampus-tracker/
 
 Map and city data: Natural Earth (via world-atlas and natural-earth-vector). Map: Leaflet.
+
+## Active hours
+
+Krampus works each city between set local hours, 5pm to 11pm by default. Change them in the address, for example `?start=2000&end=0000`. An end at or before the start runs past midnight.

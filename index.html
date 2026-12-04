@@ -6,48 +6,45 @@
 <title>Krampus Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=IM+Fell+DW+Pica+SC&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rosarivo:ital@0;1&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* VOICE: a mock-serious night watch, folk horror played warm, never gory.
    IDEA: an old Alpine Krampus postcard turned into a live world tracking screen.
    PICTURE: a dark world map with Krampus himself moving from evening to evening around the globe.
-   COLOUR and TYPE: charcoal-plum night, pale ink, one red accent that glows. Metal Mania title, IM Fell DW Pica SC for everything else.
-   LAYOUT: title, the map full width with a live readout, a ruled stat row, then the next five stops and lore. */
+   COLOUR and TYPE: charcoal-plum night, pale ink, one red accent that glows. Pirata One for the logo and headings, Rosarivo for text.
+   LAYOUT: the map full bleed from the top with the logo on its corner, a ruled stat row, then the next five stops and lore. */
 :root{color-scheme:dark;--bg:#0d0c11;--field:#121117;--land:#26232d;--ink:#eeecf1;--muted:#a8a4b1;--line:#2b2833;--ember:#e0141e;--ember2:#ff3b45;--bone:#e9e2d4}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IM Fell DW Pica SC",Georgia,serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rosarivo",Georgia,serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-h1{font:400 clamp(44px,7vw,76px)/1.05 "Metal Mania",serif;margin:0;color:var(--bone);text-wrap:balance}
-h2{font:400 clamp(28px,3.2vw,36px)/1.1 "IM Fell DW Pica SC",Georgia,serif;margin:0 0 16px;text-wrap:balance}
-.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;padding-bottom:20px}
-.top p{margin:6px 0 0;color:var(--muted);max-width:60ch}
-.pill{display:inline-flex;align-items:center;gap:8px;color:var(--ink);white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ember);animation:glow 1.4s ease-in-out infinite}
-@keyframes glow{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(224,20,30,.7)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(224,20,30,0)}}
-.mapbox{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--field)}
-#map{height:clamp(360px,52vw,580px);background:radial-gradient(ellipse at 50% 45%,#1b1922 0%,var(--field) 75%);font:inherit}
+b,strong{font-weight:400}
+h1{position:absolute;z-index:1000;left:clamp(16px,2.5vw,32px);top:clamp(12px,2vw,24px);margin:0;font:400 clamp(34px,4.6vw,56px)/1 "Pirata One",serif;color:var(--bone);letter-spacing:.01em;text-shadow:0 2px 0 #000,0 0 18px rgba(224,20,30,.55),0 0 2px #000;pointer-events:none;user-select:none;-webkit-user-select:none}
+h1 span{color:var(--ember2)}
+h2{font:400 clamp(30px,3.4vw,40px)/1.1 "Pirata One",serif;margin:0 0 16px;text-wrap:balance}
+.mapbox{position:relative;overflow:hidden;background:var(--field);border-bottom:1px solid var(--line)}
+#map{height:clamp(440px,84svh,960px);background:radial-gradient(ellipse at 50% 45%,#1b1922 0%,var(--field) 75%);font:inherit}
 .leaflet-container{background:transparent}
 .leaflet-control-zoom a{background:#1c1a22;color:var(--ink);border-color:var(--line)}
 .leaflet-control-zoom a:hover{background:#282530}
-.leaflet-tooltip.lbl{background:rgba(13,12,17,.88);color:#fff;border:1px solid var(--line);border-radius:8px;font:400 15px "IM Fell DW Pica SC",Georgia,serif;box-shadow:none;padding:2px 8px}
+.leaflet-tooltip.lbl{background:rgba(13,12,17,.88);color:#fff;border:1px solid var(--line);border-radius:8px;font:400 15px "Rosarivo",Georgia,serif;box-shadow:none;padding:2px 8px}
 .leaflet-tooltip.lbl::before{display:none}
 .glow{filter:drop-shadow(0 0 4px rgba(255,40,50,.9)) drop-shadow(0 0 12px rgba(224,20,30,.6))}
 .beam{filter:drop-shadow(0 0 5px rgba(255,60,70,.8))}
 .halo{filter:blur(5px)}
 .kr::after{content:"";position:absolute;left:50%;top:78%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#ffe9e9 0%,#ff6b6b 30%,rgba(224,20,30,.55) 60%,transparent 72%);z-index:-1}
-.city{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font:13px/1 "IM Fell DW Pica SC",Georgia,serif;color:#b9c4bc;text-shadow:0 0 3px #0d0c11,0 0 3px #0d0c11,0 0 5px #0d0c11}
+.city{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font:13px/1 "Rosarivo",Georgia,serif;color:#b9c4bc;text-shadow:0 0 3px #0d0c11,0 0 3px #0d0c11,0 0 5px #0d0c11}
 .city::before{content:"";display:inline-block;width:4px;height:4px;margin:0 5px 1px 0;border-radius:50%;background:#cfd8d1;vertical-align:middle}
 .city.cap{color:#e6ece7;font-size:14px}
 .kr{position:relative}
 .kr .ring{position:absolute;left:50%;top:70%;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid var(--ember);border-radius:50%;animation:ring 1.8s ease-out infinite}
 @keyframes ring{from{opacity:.7;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
-.hud{position:absolute;z-index:1000;left:16px;top:16px;max-width:min(360px,calc(100% - 80px));background:rgba(13,12,17,.88);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.hud{position:absolute;z-index:1000;left:clamp(16px,2.5vw,32px);bottom:clamp(16px,2.5vw,32px);max-width:min(360px,calc(100% - 80px));background:rgba(13,12,17,.88);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .hud b{display:block;font-size:22px;line-height:1.15}
 .hud span{color:var(--muted);font-size:15px}
-.hud .eta{margin-top:8px;font-variant-numeric:tabular-nums;color:var(--ember2);font-weight:700;font-size:15px}
+.hud .eta{margin-top:8px;font-variant-numeric:tabular-nums;color:var(--ember2);font-size:15px}
 .recenter{display:grid;place-items:center;width:44px;height:44px;padding:0;background:#1c1a22;border:0;color:var(--ink);cursor:pointer}
 .recenter:hover{background:#282530}.recenter.off{color:var(--ember2)}
 .recenter:focus-visible{outline:3px solid var(--ember2);outline-offset:2px}
@@ -60,36 +57,26 @@ h2{font:400 clamp(28px,3.2vw,36px)/1.1 "IM Fell DW Pica SC",Georgia,serif;margin
 .cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,5vw,64px)}
 ol.sched{list-style:none;margin:0;padding:0}
 .sched li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
-.sched time{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
-.sched time small{display:block;font-size:13px;font-weight:500}
-.sched .nm{font-weight:700}
+.sched time{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.sched time small{display:block;font-size:13px}
 .sched li.now{background:linear-gradient(90deg,rgba(224,20,30,.16),transparent);margin-inline:-12px;padding-inline:12px;border-radius:8px}
 .sched li.now time{color:var(--ember2)}
 .lore p{margin:0 0 14px;max-width:62ch}
 .fine{color:var(--muted);font-size:15px}
-@media(prefers-reduced-motion:reduce){.dot,.kr .ring{animation:none}.kr .ring{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.kr .ring{animation:none}.kr .ring{opacity:.35}}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-inline-start:0;padding-inline-start:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.hud{position:static;max-width:none;border-radius:0;border-width:1px 0 0}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-inline-start:0;padding-inline-start:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}.hud{position:static;max-width:none;border-radius:0;border-width:1px 0 0}#map{height:clamp(420px,72svh,700px)}}
 </style>
 </head>
 <body>
-<header class="band" style="padding-bottom:0">
-  <div class="wrap top">
-    <div>
-      <h1>Krampus Tracker</h1>
-      <p>On the eve of St Nicholas Day, 5 December, Krampus leaves the mountains and follows the evening around the world, arriving wherever night is falling.</p>
-    </div>
-    <div class="pill"><span class="dot"></span><span>Tracking</span></div>
-  </div>
-</header>
+<div class="mapbox">
+  <h1 aria-label="Krampus Tracker"><span>Krampus</span> Tracker</h1>
+  <div id="map" role="img" aria-label="World map showing Krampus's position and route"></div>
+  <div class="hud" aria-live="polite"><span id="hudKicker">Last seen</span><b id="hudPlace">Hohe Tauern</b><span id="hudSub"></span><div class="eta" id="hudEta"></div></div>
+</div>
 
-<main class="band" style="padding-top:0">
+<main class="band" style="padding-block:0">
   <div class="wrap">
-    <div class="mapbox">
-      <div id="map" role="img" aria-label="World map showing Krampus's position and route"></div>
-      <div class="hud" aria-live="polite"><span id="hudKicker">Last seen</span><b id="hudPlace">Hohe Tauern</b><span id="hudSub"></span><div class="eta" id="hudEta"></div></div>
-    </div>
-
     <div class="stats">
       <div class="stat"><small>Children checked</small><strong id="sKids">0</strong></div>
       <div class="stat"><small>Birch bundles left</small><strong id="sBirch">0</strong></div>
@@ -119,7 +106,7 @@ ol.sched{list-style:none;margin:0;padding:0}
 <script>
 {
 const LAIR={n:"Hohe Tauern",c:"Austria",lon:12.75,lat:47.08,tz:1};
-// The night runs from 03:30 UTC on 5 December. u() turns a UTC clock time into minutes from then.
+// Route as planned for 5pm to 11pm local. u() turns a UTC clock time on 5 December into minutes from 03:30 UTC.
 const u=(h,m,day=0)=>day*1440+h*60+m-210;
 const STOPS=[
   {n:"Auckland",c:"New Zealand",lon:174.76,lat:-36.85,tz:13,t:u(5,0),k:350},
@@ -157,10 +144,20 @@ const STOPS=[
   {n:"Anchorage",c:"United States",lon:-149.90,lat:61.22,tz:-9,t:u(6,0,1),k:70},
   {n:"Honolulu",c:"United States",lon:-157.86,lat:21.31,tz:-10,t:u(7,0,1),k:200}
 ];
-const END=u(9,0,1), DWELL=10, NAUGHTY=.031;
-// Active window: 5pm to 11pm local time in every city. Children there are checked steadily across it.
-const WIN_FROM=17, WIN_TO=23;
-STOPS.forEach(s=>{s.ws=(WIN_FROM-s.tz)*60-210;s.we=s.ws+(WIN_TO-WIN_FROM)*60});
+const DWELL=10, NAUGHTY=.031;
+// Active hours, in each city's local time. Set them in the address: ?start=2000&end=0000 (an end at or before the start runs past midnight).
+const hhmm=(v,d)=>{const m=/^([01]\d|2[0-3])([0-5]\d)$/.exec(v||"");return m?+m[1]*60+ +m[2]:d};
+const QS=new URLSearchParams(location.search);
+const WS=hhmm(QS.get("start"),17*60);
+let WE=hhmm(QS.get("end"),23*60);if(WE<=WS)WE+=1440;
+const WLEN=WE-WS;
+// Each stop's arrival keeps its place inside the window: the route was planned for 5pm to 11pm local.
+STOPS.forEach(s=>{const loc0=s.t+210+s.tz*60;s.t=WS+(loc0-1020)/360*WLEN-s.tz*60-210});
+STOPS.forEach((s,i)=>{if(i&&s.t<STOPS[i-1].t+DWELL+10)s.t=STOPS[i-1].t+DWELL+10;s.t=Math.round(s.t)});
+const BASE=STOPS[0].t-90;
+STOPS.forEach(s=>{s.t-=BASE;s.ws=WS-s.tz*60-210-BASE;s.we=s.ws+WLEN});
+const END=STOPS[STOPS.length-1].t+120;
+// Children in each city are checked steadily across its active hours.
 const KIDS=STOPS.reduce((a,s)=>a+s.k*1000,0), BIRCH=Math.ceil(KIDS*NAUGHTY*1.08/1000)*1000;
 const checkedAt=m=>STOPS.reduce((a,s)=>a+s.k*1000*Math.min(1,Math.max(0,(m-s.ws)/(s.we-s.ws))),0);
 const PATH=[{...LAIR,t:0,dep:0},...STOPS.map(s=>({...s,dep:s.t+DWELL})),{...LAIR,t:END,dep:END}];
@@ -172,7 +169,7 @@ const SEG=PATH.slice(1).map((p,i)=>hav(PATH[i],p));
 const TOTAL_KM=SEG.reduce((a,b)=>a+b,0);
 const clock=d=>String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");
 
-const nightStart=y=>Date.UTC(y,11,5,3,30);
+const nightStart=y=>Date.UTC(y,11,5,3,30)+BASE*60000;
 function nightFor(now){let y=new Date(now).getUTCFullYear();if(now>nightStart(y)+(END+30)*60000)y++;return{y,start:nightStart(y)}}
 // Local time at a stop, as HH:MM.
 const localAt=(start,p,m)=>clock(new Date(start+m*60000+p.tz*3600000));
